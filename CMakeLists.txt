@@ -15,6 +15,7 @@ option(RBE_BUILD_TESTS "Build unit tests" ON)
 
 set(RBE_SOURCES
   src/snap/rbe_snap_ring.c
+  src/snap/rbe_state_store.c
   src/util/rbe_mono_ms.c
 )
 

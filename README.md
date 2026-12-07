@@ -67,3 +67,18 @@ The modules that moved to recomp-net came from `psx_netplay_sched`,
 ## License
 
 MIT — see [LICENSE](LICENSE).
+### Build-specific save slots
+
+`retcomm_rbengine/state_store.h` owns the common save-file envelope and ten
+numbered slots. Engines serialize their full machine into an opaque payload,
+then use `rbe_state_pack` / `rbe_state_unpack` and the shared slot functions.
+The envelope checks exact build, content and gameplay-mod identities, length
+bounds and a payload checksum before returning machine bytes. Its explicit
+little-endian layout has no legacy-version loader.
+
+The caller supplies its existing SHA-1 and atomic-file providers through
+`RbeStateHooks`; snapshot-ring users acquire no networking dependency. A
+typical engine uses recomp-net's SHA-1 provider and its shared persistence
+provider, retains snapshots in `RbeSnapRing`, and restores only at a safe
+dispatcher boundary. Slot roots and machine codecs remain engine inputs;
+slot names, envelope layout and file access are shared. File paths are UTF-8.
