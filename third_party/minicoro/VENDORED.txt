@@ -1,0 +1,13 @@
+minicoro vendored from https://github.com/edubart/minicoro @ 02dad0f8b7cbb12fe6e216ae7a76db15ca55cd7b
+(minicoro.h and LICENSE, unmodified; copied from segagenesisrecomp
+runner/external/minicoro, which vendored the same revision).
+
+License: dual Unlicense (public domain) OR MIT No Attribution, see LICENSE.
+The x86-64 / aarch64 context-switch assembly inside minicoro.h is derived from
+LuaCoco by Mike Pall; its MIT notice is embedded in minicoro.h and is retained.
+
+Used by src/fiber/rbe_exec_fiber.c only, with MCO_USE_ASM on every supported
+target (Win64, SysV x86-64, aarch64, ARM EABI). The library supplies the
+coroutine memory itself (mco_init on an owned mapping with a no-access guard
+region) so a fiber's stack can be snapshotted and restored in place.
+Local patches: none.

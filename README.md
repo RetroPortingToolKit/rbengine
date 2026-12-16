@@ -7,6 +7,7 @@ work with netplay compiled out. No dependencies.
 |--------|------|
 | `snap_ring` | Tick-keyed opaque snapshot ring (+ optional serialize vtable) |
 | `mono_ms` | QPC / CLOCK_MONOTONIC milliseconds |
+| `exec_fiber` | Snapshottable game fiber (separate target `retcomm_rbengine_fiber`) |
 
 Rewind and run-ahead can link this library on its own. Before the split an
 engine that wanted the snapshot ring without netplay had to compile
@@ -57,6 +58,38 @@ rbe_snap_ring_load(ring, load_tick, &vt);
 ```
 
 Game-specific savestate serialize stays in the engine.
+
+## Execution fiber
+
+A recompiled game is host code that never returns to the frame loop, so an
+engine runs it on a coroutine and yields at each frame boundary. Rollback and
+rewind then capture that coroutine's suspended stack and registers with the
+guest state and restore them into the same fiber later in the same process
+(the blob holds host addresses; it never goes to disk or the wire).
+
+```cmake
+if(TARGET retcomm_rbengine_fiber)
+  target_link_libraries(your_host PRIVATE retcomm_rbengine_fiber)  # RBE_HAVE_EXEC_FIBER=1
+endif()
+```
+
+```c
+#include "retcomm_rbengine/exec_fiber.h"
+rbe_fiber_t main_f = rbe_fiber_convert_thread();
+rbe_fiber_t game_f = rbe_fiber_create(stack, stack, game_entry, NULL);
+rbe_fiber_switch(game_f);              /* runs until the game yields */
+size_t n = rbe_fiber_snapshot_bound(game_f);
+rbe_fiber_snapshot_save(game_f, buf, n);   /* with the guest state */
+rbe_fiber_snapshot_load(game_f, buf, n);   /* resumes at that yield */
+```
+
+The target exists where minicoro has an assembly switch (x86-64, aarch64,
+ARM EABI on Windows x64 and POSIX); linking it adds `/CETCOMPAT:NO` (MSVC) or
+`-fcf-protection=none` (Linux x86-64) and `-fstack-clash-protection`
+(gcc/clang). Elsewhere it is absent and an engine keeps a direct-call model.
+Lifted from segagenesisrecomp `runner/fiber_compat.{c,h}` with the API
+prefixed `rbe_`; minicoro is vendored unmodified under `third_party/minicoro`
+(Unlicense / MIT-0).
 
 ## MotK provenance
 
